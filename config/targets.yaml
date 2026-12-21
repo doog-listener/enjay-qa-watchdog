@@ -1,0 +1,97 @@
+project:
+  name: "Enjay QA Watchdog"
+  version: "1.0.0"
+  user_agent: "Enjay-QA-Watchdog/1.0 (Read-Only Non-Destructive Portfolio QA Audit)"
+  timeout_ms: 30000
+  request_delay_sec: 1.0
+  max_load_time_ms: 6000
+  max_ttfb_ms: 2500
+
+viewports:
+  desktop:
+    width: 1440
+    height: 900
+  mobile:
+    width: 390
+    height: 844
+
+expected_products:
+  - name: "Sangam CRM"
+    keywords: ["sangam"]
+  - name: "Sanchay CRM"
+    keywords: ["sanchay"]
+  - name: "Sugam Tally Cloud"
+    keywords: ["sugam"]
+  - name: "Synapse Call Center"
+    keywords: ["synapse"]
+  - name: "Samvad Telecaller"
+    keywords: ["samvad"]
+  - name: "SandeshChat"
+    keywords: ["sandesh"]
+  - name: "Sampark Setu"
+    keywords: ["sampark"]
+  - name: "Saaransh AI"
+    keywords: ["saaransh"]
+  - name: "Sarathi Tracking"
+    keywords: ["sarathi"]
+
+targets:
+  - id: "enjay_home"
+    name: "Enjay Home"
+    url: "https://enjayworld.com/"
+    check_counters: true
+
+  - id: "enjay_products"
+    name: "Enjay Products"
+    url: "https://enjayworld.com/products"
+    check_product_catalog: true
+
+  - id: "enjay_about"
+    name: "Enjay About"
+    url: "https://enjayworld.com/about"
+    check_counters: true
+
+  - id: "enjay_1_5"
+    name: "Enjay 1.5 Program"
+    url: "https://enjayworld.com/onedotfive"
+
+  - id: "enjay_careers"
+    name: "Enjay Careers"
+    url: "https://enjayworld.com/careers"
+    check_counters: true
+
+  - id: "enjay_brand_kit"
+    name: "Enjay Brand Kit"
+    url: "https://enjayworld.com/brand-kit"
+
+  - id: "enjay_contact"
+    name: "Enjay Contact"
+    url: "https://enjayworld.com/contact"
+    check_contact_form: true
+
+  - id: "sandeshchat_home"
+    name: "SandeshChat Home"
+    url: "https://sandeshchat.com/"
+    check_copy: true
+
+copy_rules:
+  known_typos:
+    - "Busniess"
+    - "Before Your Grow"
+    - "WhatsAppWork"
+    - "- - Sandesh"
+  brand_kit_discouraged:
+    - "Seamlessly connect WhatsApp with your CRM"
+  broken_counter_patterns:
+    - "0 Products"
+    - "1+ Years"
+    - "0 months"
+
+security_headers:
+  required:
+    - "strict-transport-security"
+    - "x-content-type-options"
+    - "x-frame-options"
+  recommended:
+    - "content-security-policy"
+    - "referrer-policy"

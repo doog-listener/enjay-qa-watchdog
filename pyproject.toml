@@ -1,0 +1,17 @@
+[project]
+name = "enjay-qa-watchdog"
+version = "0.1.0"
+description = "Automated non-destructive QA monitoring suite for the Enjay IT Solutions public web ecosystem."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+markers = [
+    "smoke: Critical availability and HTTP health checks",
+    "business: Product catalog parity and non-destructive lead-flow checks",
+    "content: SSR stat-counter integrity, copy quality, and Brand Kit compliance",
+    "responsive: Desktop and mobile viewport overflow checks",
+    "hygiene: Passive security headers, SEO, and basic accessibility checks",
+]
