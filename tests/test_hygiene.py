@@ -2,21 +2,31 @@ from __future__ import annotations
 
 import pytest
 
+from tests.helpers import require_audit_data
 from watchdog.config import TargetPage, WatchdogConfig
 from watchdog.models import PageAuditData, Severity
 
+pytestmark = pytest.mark.live
+
 
 @pytest.mark.hygiene
-def test_https_enforced(target: TargetPage, audit_cache: dict[str, PageAuditData], record_finding):
+def test_https_enforced(
+    target: TargetPage,
+    audit_cache: dict[str, PageAuditData],
+    record_finding,
+):
     data = audit_cache[target.id]
     record_finding(
         category="Security & SEO Hygiene",
         target=target,
         severity=Severity.HIGH,
-        impact="Unencrypted HTTP exposes user form inputs and triggers browser 'Not Secure' warnings.",
-        recommendation="Enforce 301 HTTP-to-HTTPS redirection at the edge/CDN.",
+        impact="Public pages should not leave visitors on an unencrypted HTTP route.",
+        recommendation="Configure the edge or web server to redirect HTTP requests to HTTPS.",
     )
-    assert data.final_url.startswith("https://"), f"Expected HTTPS URL, landed on: {data.final_url}"
+    require_audit_data(data)
+    assert data.final_url.startswith("https://"), (
+        f"Expected HTTPS URL, landed on: {data.final_url}"
+    )
 
 
 @pytest.mark.hygiene
@@ -27,29 +37,36 @@ def test_required_security_headers(
     record_finding,
 ):
     data = audit_cache[target.id]
-    missing = [h for h in cfg.required_headers if not data.security_headers.get(h)]
+    missing = [header for header in cfg.required_headers if not data.security_headers.get(header)]
     record_finding(
         category="Security & SEO Hygiene",
         target=target,
         severity=Severity.HIGH,
-        impact="Missing transport and clickjacking headers leave product sites below the security baseline already enforced on enjayworld.com.",
-        recommendation=f"Configure web server/CDN to send: {', '.join(missing) if missing else 'HSTS, X-Content-Type-Options, X-Frame-Options'}.",
+        impact="Missing baseline response headers weaken browser-side security protections.",
+        recommendation=(
+            "Configure the web server or CDN to send missing headers: "
+            f"{', '.join(missing) if missing else ', '.join(cfg.required_headers)}."
+        ),
     )
-    assert not missing, f"Missing required security header(s): {missing}"
+    require_audit_data(data)
+    assert not missing, f"Missing required security headers: {missing}"
 
 
 @pytest.mark.hygiene
 def test_seo_metadata_present(
-    target: TargetPage, audit_cache: dict[str, PageAuditData], record_finding
+    target: TargetPage,
+    audit_cache: dict[str, PageAuditData],
+    record_finding,
 ):
     data = audit_cache[target.id]
     record_finding(
         category="Security & SEO Hygiene",
         target=target,
         severity=Severity.LOW,
-        impact="Missing title, meta description, or H1 weakens organic search click-through rates.",
-        recommendation="Ensure every public route defines a unique <title>, meta description, and primary <h1>.",
+        impact="Missing page metadata can weaken search presentation and document structure.",
+        recommendation="Provide a meaningful title, meta description, and primary H1 for each public page.",
     )
+    require_audit_data(data)
     issues = []
     if not data.title:
         issues.append("missing <title>")
@@ -57,22 +74,25 @@ def test_seo_metadata_present(
         issues.append("missing meta description")
     if not data.h1_texts:
         issues.append("missing <h1>")
-    assert not issues, f"SEO metadata gap(s): {', '.join(issues)}"
+    assert not issues, f"SEO metadata gaps: {', '.join(issues)}"
 
 
 @pytest.mark.hygiene
 def test_meaningful_images_have_alt_text(
-    target: TargetPage, audit_cache: dict[str, PageAuditData], record_finding
+    target: TargetPage,
+    audit_cache: dict[str, PageAuditData],
+    record_finding,
 ):
     data = audit_cache[target.id]
     record_finding(
         category="Security & SEO Hygiene",
         target=target,
         severity=Severity.LOW,
-        impact="Visible images without alt text hurt accessibility (WCAG 1.1.1) and image SEO.",
-        recommendation="Add concise descriptive alt attributes to meaningful images, or mark decorative icons with alt='' and aria-hidden='true'.",
+        impact="Meaningful images without text alternatives are less accessible to assistive technology.",
+        recommendation="Add descriptive alt text or mark genuinely decorative images appropriately.",
     )
-    count = len(data.images_missing_alt)
-    assert count == 0, (
-        f"{count} visible non-decorative image(s) missing alt text (samples: {data.images_missing_alt[:3]})"
+    require_audit_data(data)
+    assert not data.images_missing_alt, (
+        f"{len(data.images_missing_alt)} visible image(s) missing alt text; "
+        f"samples: {data.images_missing_alt[:3]}"
     )

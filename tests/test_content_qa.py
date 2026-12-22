@@ -2,59 +2,73 @@ from __future__ import annotations
 
 import pytest
 
+from tests.helpers import require_audit_data
 from watchdog.config import TargetPage
 from watchdog.models import PageAuditData, Severity
+
+pytestmark = pytest.mark.live
 
 
 @pytest.mark.content
 def test_no_customer_facing_typos(
-    target: TargetPage, audit_cache: dict[str, PageAuditData], record_finding
+    copy_target: TargetPage,
+    audit_cache: dict[str, PageAuditData],
+    record_finding,
 ):
-    data = audit_cache[target.id]
+    data = audit_cache[copy_target.id]
     record_finding(
         category="Content & Brand Kit QA",
-        target=target,
+        target=copy_target,
         severity=Severity.MEDIUM,
-        impact="Visible spelling and spacing errors on customer-facing headlines reduce perceived reliability.",
-        recommendation="Fix typos in the CMS/HTML templates ('Busniess' -> 'Business', 'Before Your Grow' -> 'Before You Grow', 'WhatsAppWork' -> 'WhatsApp Work').",
+        impact="Visible spelling and spacing errors can reduce confidence in customer-facing content.",
+        recommendation="Correct spelling and spacing issues in the source CMS or page templates.",
         screenshot=data.screenshots.get("typo"),
     )
+    require_audit_data(data)
     if data.typo_matches:
-        formatted = "; ".join(f"'{m.pattern}' in ({m.snippet})" for m in data.typo_matches)
-        pytest.fail(f"Found {len(data.typo_matches)} live copy typo(s): {formatted}")
+        formatted = "; ".join(
+            f"'{match.pattern}' in ({match.snippet})" for match in data.typo_matches
+        )
+        pytest.fail(f"Found {len(data.typo_matches)} configured copy issue(s): {formatted}")
 
 
 @pytest.mark.content
 def test_brand_kit_copy_compliance(
-    target: TargetPage, audit_cache: dict[str, PageAuditData], record_finding
+    target: TargetPage,
+    audit_cache: dict[str, PageAuditData],
+    record_finding,
 ):
     data = audit_cache[target.id]
     record_finding(
         category="Content & Brand Kit QA",
         target=target,
         severity=Severity.MEDIUM,
-        impact="Copy conflicts with Enjay's own published /brand-kit voice guidelines against generic buzzwords.",
-        recommendation="Replace discouraged buzzword phrasing with concrete, outcome-focused copy aligned to enjayworld.com/brand-kit.",
+        impact="Public copy may conflict with the site's published brand-voice guidance.",
+        recommendation="Use specific, outcome-focused language consistent with published brand guidance.",
         screenshot=data.screenshots.get("brand_kit"),
     )
+    require_audit_data(data)
     if data.brand_kit_matches:
-        formatted = "; ".join(f"'{m.pattern}'" for m in data.brand_kit_matches)
-        pytest.fail(f"Brand Kit discouraged phrase detected on live page: {formatted}")
+        phrases = "; ".join(f"'{match.pattern}'" for match in data.brand_kit_matches)
+        pytest.fail(f"Discouraged brand phrase detected: {phrases}")
 
 
 @pytest.mark.content
 def test_stat_counters_render_valid_values(
-    counter_target: TargetPage, audit_cache: dict[str, PageAuditData], record_finding
+    counter_target: TargetPage,
+    audit_cache: dict[str, PageAuditData],
+    record_finding,
 ):
     data = audit_cache[counter_target.id]
     record_finding(
         category="Content & Brand Kit QA",
         target=counter_target,
         severity=Severity.MEDIUM,
-        impact="Stuck or zeroed stat counters mislead visitors and crawlers about Enjay's 27-year track record.",
-        recommendation="Render final numeric values in SSR HTML and enhance with CSS/JS animation progressively.",
+        impact="Unresolved counters can make published company metrics appear incomplete.",
+        recommendation="Ensure final counter values are available after client-side animation settles.",
         screenshot=data.screenshots.get("counters"),
     )
+    require_audit_data(data)
     assert not data.broken_counter_matches, (
-        f"Unresolved counter placeholders rendered: {data.broken_counter_matches}"
+        f"Unresolved counter values detected: {data.broken_counter_matches}"
     )

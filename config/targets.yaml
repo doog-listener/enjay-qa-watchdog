@@ -1,11 +1,12 @@
 project:
   name: "Enjay QA Watchdog"
-  version: "1.0.0"
-  user_agent: "Enjay-QA-Watchdog/1.0 (Read-Only Non-Destructive Portfolio QA Audit)"
+  version: "2.0.0"
+  user_agent: "Enjay-QA-Watchdog/2.0 (Read-Only Non-Destructive Portfolio QA Audit)"
   timeout_ms: 30000
   request_delay_sec: 1.0
   max_load_time_ms: 6000
   max_ttfb_ms: 2500
+  max_internal_links_per_page: 12
 
 viewports:
   desktop:
@@ -40,39 +41,47 @@ targets:
     name: "Enjay Home"
     url: "https://enjayworld.com/"
     check_counters: true
+    check_internal_links: true
 
   - id: "enjay_products"
     name: "Enjay Products"
     url: "https://enjayworld.com/products"
     check_product_catalog: true
+    check_internal_links: true
 
   - id: "enjay_about"
     name: "Enjay About"
     url: "https://enjayworld.com/about"
     check_counters: true
+    check_internal_links: true
 
   - id: "enjay_1_5"
     name: "Enjay 1.5 Program"
     url: "https://enjayworld.com/onedotfive"
+    check_internal_links: true
 
   - id: "enjay_careers"
     name: "Enjay Careers"
     url: "https://enjayworld.com/careers"
     check_counters: true
+    check_internal_links: true
 
   - id: "enjay_brand_kit"
     name: "Enjay Brand Kit"
     url: "https://enjayworld.com/brand-kit"
+    check_internal_links: true
 
   - id: "enjay_contact"
     name: "Enjay Contact"
     url: "https://enjayworld.com/contact"
     check_contact_form: true
+    check_internal_links: true
 
   - id: "sandeshchat_home"
     name: "SandeshChat Home"
     url: "https://sandeshchat.com/"
     check_copy: true
+    check_internal_links: true
 
 copy_rules:
   known_typos:

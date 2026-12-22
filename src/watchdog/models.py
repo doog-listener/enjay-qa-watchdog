@@ -27,6 +27,15 @@ class CopyMatch:
 
 
 @dataclass
+class LinkCheckResult:
+    url: str
+    method: str
+    status_code: int | None
+    ok: bool
+    error: str | None = None
+
+
+@dataclass
 class PageAuditData:
     target_id: str
     target_name: str
@@ -54,6 +63,7 @@ class PageAuditData:
     contact_product_options: list[str] = field(default_factory=list)
     contact_form_fields: list[str] = field(default_factory=list)
     honeypot_detected: bool = False
+    internal_link_checks: list[LinkCheckResult] = field(default_factory=list)
     typo_matches: list[CopyMatch] = field(default_factory=list)
     brand_kit_matches: list[CopyMatch] = field(default_factory=list)
     broken_counter_matches: list[str] = field(default_factory=list)
