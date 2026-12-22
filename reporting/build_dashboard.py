@@ -2,13 +2,12 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, select_autoescape
-
-from watchdog.history import update_history
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS_DIR = ROOT / "reports"
@@ -189,6 +188,11 @@ def _load_previous_history() -> dict[str, Any]:
 
 
 def main() -> None:
+    src_path = str(ROOT / "src")
+    if src_path not in sys.path:
+        sys.path.insert(0, src_path)
+    from watchdog.history import update_history
+
     if not RESULTS_JSON.exists():
         raise FileNotFoundError(
             f"Missing {RESULTS_JSON}. Run the live pytest suite first to generate QA results."
