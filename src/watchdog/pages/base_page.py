@@ -198,7 +198,7 @@ class BasePage:
                                 .filter(Boolean).slice(0, 2)
                                 .map(name => '.' + name).join('');
                             culprits.push({
-                                selector: ${tag}${id}${classes},
+                                selector: tag + id + classes,
                                 right_px: Math.round(rect.right),
                                 viewport_px: viewportWidth,
                                 overflow_px: Math.round(rect.right - viewportWidth)
@@ -235,16 +235,17 @@ class BasePage:
         )
 
         results: list[LinkCheckResult] = []
+        request_timeout = min(self.timeout_ms, 8000)
         for url in urls[:limit]:
             method = "HEAD"
             status_code: int | None = None
             error: str | None = None
             try:
-                response = self.page.request.head(url, timeout=self.timeout_ms)
+                response = self.page.request.head(url, timeout=request_timeout)
                 status_code = response.status
                 if status_code in (403, 405, 501):
                     method = "GET"
-                    response = self.page.request.get(url, timeout=self.timeout_ms)
+                    response = self.page.request.get(url, timeout=request_timeout)
                     status_code = response.status
                 ok = 200 <= status_code < 400
                 if not ok:
