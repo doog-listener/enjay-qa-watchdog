@@ -1,0 +1,109 @@
+name: Enjay QA Watchdog
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: enjay-qa-watchdog-pages
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    name: Lint and offline tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Lint source, tests, and reporting code
+        run: ruff check src tests reporting
+      - name: Run offline unit tests
+        run: pytest -m "not live"
+
+  audit-and-publish:
+    name: Live QA audit and dashboard deployment
+    needs: quality
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Restore previous public dashboard history
+        run: |
+          mkdir -p reports
+          curl --fail --silent --show-error --location --max-time 15 \
+            https://doog-listener.github.io/enjay-qa-watchdog/history.json \
+            --output reports/history.json \
+            || printf '{"runs": []}\n' > reports/history.json
+      - name: Install Playwright Chromium
+        run: playwright install --with-deps chromium
+      - name: Run read-only live QA suite
+        shell: bash
+        run: |
+          set +e
+          pytest -m live
+          pytest_status=$?
+          set -e
+          printf '%s\n' "$pytest_status" > reports/live_exit_status.txt
+          if [ "$pytest_status" -gt 1 ]; then
+            echo "::error::Pytest could not complete the live audit (exit code $pytest_status)."
+            exit "$pytest_status"
+          fi
+          if [ "$pytest_status" -eq 1 ]; then
+            echo "::warning::Live checks found QA observations. The dashboard will publish the findings."
+          fi
+      - name: Build dashboard and 14-day history
+        run: python reporting/build_dashboard.py
+      - name: Upload QA run artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: enjay-qa-watchdog-report
+          path: |
+            reports/qa_results.json
+            reports/screenshots/
+            site/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload dashboard artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy dashboard
+        id: deployment
+        uses: actions/deploy-pages@v4
