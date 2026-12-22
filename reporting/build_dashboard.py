@@ -231,7 +231,7 @@ def main() -> None:
         for screenshot in SCREENSHOTS_SRC.glob("*.png"):
             shutil.copy2(screenshot, SCREENSHOTS_DST / screenshot.name)
 
-    environment = Environment(autoescape=select_autoescape(["html", "xml"]))
+    environment = Environment(autoescape=select_autoescape(["html", "xml"], default_for_string=True))
     html = environment.from_string(HTML_TEMPLATE).render(
         project=raw.get("project", "Enjay QA Watchdog"),
         generated_ist=generated_ist,
